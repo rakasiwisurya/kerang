@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-left="open" data-right="open">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kerang</title>
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+
+<div class="window" role="application" aria-label="Kerang terminal agent">
+    <!-- ================= TITLEBAR ================= -->
+    <header class="titlebar">
+      <div class="tb-left">
+        <button class="drawer-btn" id="leftDrawerBtn" aria-pressed="true" title="Hide sidebar (⌘⌥S)" aria-label="Toggle left drawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+            <rect x="3" y="4.5" width="18" height="15" rx="3"/>
+            <path d="M9.4 4.5v15"/>
+            <path class="pane" d="M6 4.5h3.4v15H6a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="title">
+        <span class="logo">&gt;_</span>
+        <span>Kerang</span>
+        <span class="dot-sep">—</span>
+        <span class="sub" id="pathSub">~/Documents/Experiment/llm/kerang</span>
+      </div>
+      <div class="toolbar">
+        <div class="seg" role="tablist" aria-label="View">
+          <button class="active" data-view="chat" role="tab" aria-selected="true">Chat</button><button data-view="diff" role="tab" aria-selected="false">Diff</button><button data-view="terminal" role="tab" aria-selected="false">Terminal</button>
+        </div>
+        <button class="iconbtn" id="themeBtn" title="Toggle appearance (⌘⇧L)" aria-label="Toggle appearance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8Z"/></svg>
+        </button>
+        <button class="iconbtn" id="paletteBtn" title="Command palette (⌘K)" aria-label="Command palette">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+        </button>
+        <button class="drawer-btn" id="rightDrawerBtn" aria-pressed="true" title="Hide inspector (⌘⌥I)" aria-label="Toggle right drawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+            <rect x="3" y="4.5" width="18" height="15" rx="3"/>
+            <path d="M14.6 4.5v15"/>
+            <path class="pane" d="M14.6 4.5H18a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-3.4z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================= BODY ================= -->
+    <div class="body">
+      <!-- ---------- SIDEBAR ---------- -->
+      <aside class="sidebar">
+        <div class="side-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.6"/><path d="m20 20-4.1-4.1"/></svg><input id="sessionSearch" type="search" placeholder="Search sessions…" autocomplete="off" spellcheck="false" aria-label="Search sessions" /><kbd>⌘K</kbd></div>
+
+        <nav class="grow" aria-label="Sessions" data-collapsed="false">
+          <div class="side-label">
+            <button class="lbl" data-toggle="nav" type="button" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><span>Sessions</span></button>
+            <button class="mini" id="newSession" title="New session" aria-label="New session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
+          </div>
+          <div id="sessionList" class="side-body"></div>
+        </nav>
+
+      </aside>
+
+      <!-- ---------- MAIN ---------- -->
+      <main class="chat">
+
+        <!-- ===== CHAT VIEW ===== -->
+        <section class="view" id="view-chat">
+          <!-- Model manager: shown only while the built-in gguf is being
+               checked / downloaded / sha256-verified (HostEvent::Download). -->
+          <div class="dl hidden" id="dlBar" data-state="checking" role="status" aria-live="polite">
+            <div class="dl-row">
+              <span class="dl-label" id="dlLabel">Built-in model</span>
+              <span class="spacer"></span>
+              <span class="dl-meta" id="dlMeta">checking…</span>
+            </div>
+            <div class="dl-track"><div class="dl-fill" id="dlFill"></div></div>
+          </div>
+
+          <div class="feed" id="feed"></div>
+
+          <div class="composer-wrap">
+            <form class="composer" id="composer">
+              <textarea id="prompt" rows="1" placeholder="Tell Kerang what to do…"></textarea>
+              <div class="composer-bar">
+                <button type="button" class="pill agent">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  Agent
+                </button>
+                <span class="spacer"></span>
+                <span class="hint">⏎ send · ⇧⏎ newline</span>
+                <button class="send" type="submit" aria-label="Send">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+                </button>
+                <button class="stop" id="stopBtn" type="button" aria-label="Stop" title="Stop (Esc)" hidden>
+                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ===== DIFF VIEW ===== -->
+        <section class="view" id="view-diff" hidden>
+          <div class="view-head">
+            <b>Working tree</b><span>2 files changed</span>
+            <span class="spacer"></span>
+            <span class="tag">git diff · main*</span>
+          </div>
+          <div class="diff-scroll">
+            <div class="diff-card">
+              <div class="diff-head">
+                <span class="path">src/app.rs</span>
+                <span class="stat-add">+9</span><span class="stat-del">−2</span>
+                <span class="chip ok">exit 0</span>
+              </div>
+              <pre class="diff-body"><span class="ln hunk"><span class="num"></span>@@ -12,7 +12,9 @@</span><span class="ln del"><span class="num"></span>-use tao::window::Window;</span><span class="ln add"><span class="num"></span>+use tao::window::Window;</span><span class="ln add"><span class="num"></span>+use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial};</span><span class="ln"><span class="num"></span> </span><span class="ln hunk"><span class="num"></span>@@ -39,6 +41,8 @@ pub fn build(window: &amp;Window) -&gt; Result&lt;()&gt; {</span><span class="ln add"><span class="num"></span>+    apply_vibrancy(window, NSVisualEffectMaterial::UnderWindowBackground, None, None)?;</span><span class="ln add"><span class="num"></span>+    window.set_has_shadow(true);</span><span class="ln del"><span class="num"></span>-    window.set_inner_size(Size::new(1280.0, 800.0));</span><span class="ln add"><span class="num"></span>+    window.set_inner_size(Size::new(1440.0, 900.0));</span><span class="ln"><span class="num"></span>     Ok(())</span></pre>
+            </div>
+            <div class="diff-card">
+              <div class="diff-head">
+                <span class="path">Cargo.toml</span>
+                <span class="stat-add">+1</span><span class="stat-del">−0</span>
+                <span class="chip">staged</span>
+              </div>
+              <pre class="diff-body"><span class="ln hunk"><span class="num"></span>@@ -6,3 +6,4 @@</span><span class="ln"><span class="num"></span> tao = "0.30"</span><span class="ln"><span class="num"></span> wry = "0.48"</span><span class="ln"><span class="num"></span> tokio = { version = "1", features = ["full"] }</span><span class="ln add"><span class="num"></span>+window-vibrancy = "0.6"</span></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== TERMINAL VIEW ===== -->
+        <section class="view" id="view-terminal" hidden>
+          <div class="view-head">
+            <b>zsh</b><span>pid 4821 · zsh 5.9 · ~/Documents/Experiment/llm/kerang</span>
+            <span class="spacer"></span>
+            <span class="tag" id="termSession">session —</span>
+          </div>
+          <div class="term-scroll" id="termScroll"></div>
+          <form class="term-input" id="termForm">
+            <label for="termCmd">ukung@macbook kerang %</label>
+            <input id="termCmd" autocomplete="off" spellcheck="false" placeholder="type a command (mock)…" />
+          </form>
+        </section>
+
+      </main>
+
+      <!-- ---------- INSPECTOR ---------- -->
+      <aside class="inspector" aria-label="Run inspector">
+        <section class="card" data-collapsed="false">
+          <h4 data-toggle="card"><span class="h-l">Context</span><svg class="h-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></h4>
+          <div class="card-body">
+            <div class="ring-row">
+              <div class="ring" id="ctxRing" style="--p:0"><span>0%</span></div>
+              <div class="ring-txt">
+                <b id="ctxUsed">0 / 32,768</b>
+                <small>tokens · auto-compact at 28k</small>
+              </div>
+            </div>
+            <dl class="kv">
+              <dt>cached</dt><dd id="ctxCached">0 tok</dd>
+            </dl>
+          </div>
+        </section>
+
+        <section class="card" data-collapsed="true">
+          <h4 data-toggle="card"><span class="h-l">Hyperparameters <span class="live hp-edit">editable</span></span><svg class="h-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></h4>
+          <div class="card-body">
+            <dl class="kv hp">
+              <dt>temperature</dt><dd><input class="hp-in" value="1.0" inputmode="decimal" aria-label="temperature" /></dd>
+              <dt>top_p</dt><dd><input class="hp-in" value="0.95" inputmode="decimal" aria-label="top_p" /></dd>
+              <dt>top_k</dt><dd><input class="hp-in" value="off" aria-label="top_k" /></dd>
+              <dt>min_p</dt><dd><input class="hp-in" value="0.05" inputmode="decimal" aria-label="min_p" /></dd>
+              <dt>repeat_penalty</dt><dd><input class="hp-in" value="1.0" inputmode="decimal" aria-label="repeat_penalty" /></dd>
+              <dt>max_tokens</dt><dd><input class="hp-in" value="2048" inputmode="numeric" aria-label="max_tokens" /></dd>
+              <dt>thinking</dt><dd>
+                <select class="hp-in hp-sel" aria-label="thinking">
+                  <option value="off">off</option>
+                  <option value="low" selected>low</option>
+                  <option value="high">high</option>
+                </select>
+              </dd>
+              <dt>reasoning_budget</dt><dd><input class="hp-in" value="512 tok" aria-label="reasoning_budget" /></dd>
+            </dl>
+            <div class="hp-foot"><span class="hp-state" id="hpState">auto-saved</span><button class="hp-reset" id="hpReset" type="button">Reset</button></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- ================= STATUS BAR ================= -->
+    <footer class="statusbar">
+      <span class="item"><span class="dot"></span> main*</span>
+      <span class="item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="7.6"/><path d="M12 7.8V12l2.9 1.7"/></svg> 00:42</span>
+      <span class="item" id="statusSession">session —</span>
+      <span class="right">
+        <span class="item" id="statusTokens">0 / 32.8k tokens</span>
+        <span class="item"><kbd>⌘K</kbd> commands</span>
+      </span>
+    </footer>
+</div>
+
+<!-- ================= COMMAND PALETTE ================= -->
+<div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="pal-box">
+    <div class="pal-input">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+      <input id="palInput" placeholder="Type a command…" autocomplete="off" spellcheck="false" />
+      <kbd>esc</kbd>
+    </div>
+    <div class="pal-list" id="palList">
+      <div class="pal-group">Actions</div>
+      <button class="pal-item sel" data-action="new"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg></span> New session <kbd>⌘N</kbd></button>
+      <button class="pal-item" data-action="theme"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8Z"/></svg></span> Toggle appearance <kbd>⌘⇧L</kbd></button>
+      <button class="pal-item" data-action="focus"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8"/><path d="M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8"/><path d="M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16"/><path d="M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/></svg></span> Focus composer <kbd>⌘/</kbd></button>
+      <button class="pal-item" data-action="collapse"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M6 5.5h12"/></svg></span> Collapse all tool outputs</button>
+      <button class="pal-item" data-action="expand"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 13.5 4.5-4.5 4.5 4.5"/><path d="M6 19h12"/></svg></span> Expand all tool outputs</button>
+      <div class="pal-group">Views</div>
+      <button class="pal-item" data-action="diff"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4.6v6.8M8.6 8h6.8"/><path d="M8.6 17h6.8"/></svg></span> Show working tree diff</button>
+      <button class="pal-item" data-action="terminal"><span class="g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5.2 8.2 4 3.8-4 3.8"/><path d="M12.4 15.8h6.2"/></svg></span> Show terminal</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

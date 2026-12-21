@@ -1,0 +1,7 @@
+/target
+.DS_Store
+
+# build artifacts
+/dist
+/target
+.DS_Store
