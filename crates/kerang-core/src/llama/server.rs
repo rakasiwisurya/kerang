@@ -53,8 +53,6 @@ impl ServerArgs {
         let mut args = vec![
             "-m".into(),
             cfg.model_path.display().to_string(),
-            "-ngl".into(),
-            "999".into(),
             "-fa".into(),
             "on".into(),
             "-c".into(),
@@ -78,6 +76,12 @@ impl ServerArgs {
             "--alias".into(),
             "spark".into(),
         ];
+        // Apple silicon: put every layer on the GPU. Windows machines vary (a
+        // 2 GB card cannot hold it all), so llama.cpp fits the layers itself.
+        if !cfg!(windows) {
+            args.push("-ngl".into());
+            args.push("999".into());
+        }
         if cfg.reasoning_budget > 0 {
             args.push("--reasoning-budget".into());
             args.push(cfg.reasoning_budget.to_string());
@@ -118,7 +122,6 @@ mod tests {
         let s = a.args.join(" ");
         for needle in [
             "-m /tmp/m.gguf",
-            "-ngl 999",
             "-fa on",
             "-c 32768",
             "-ctk q4_0",
@@ -133,6 +136,12 @@ mod tests {
         ] {
             assert!(s.contains(needle), "missing {needle} in {s}");
         }
+    }
+
+    #[test]
+    fn gpu_layers_forced_only_off_windows() {
+        let a = ServerArgs::build(&cfg(), &model::builtin());
+        assert_eq!(a.args.iter().any(|x| x == "-ngl"), !cfg!(windows));
     }
 
     #[test]

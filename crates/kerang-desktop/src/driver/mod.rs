@@ -17,3 +17,7 @@ pub mod terminal;
 pub mod worker;
 
 pub use worker::Command;
+
+/// Keeps child processes from flashing a console window.
+#[cfg(windows)]
+pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Render the Kerang app icon (dark squircle + teal `>_`) into an .icns.
+"""Render the Kerang app icon (dark squircle + teal `>_`) into an .icns (or .ico).
 
-Usage: make-icon.py <out.icns>
+Usage: make-icon.py <out.icns|out.ico>
 Needs Pillow (python3 -m pip install pillow) and macOS `iconutil`.
 """
 import os
@@ -50,7 +50,11 @@ def render():
 
     # `>_` glyph, monospaced bold
     d = ImageDraw.Draw(img)
-    font_path = "/System/Library/Fonts/SFNSMono.ttf"
+    font_path = (
+        "C:/Windows/Fonts/consolab.ttf"
+        if os.name == "nt"
+        else "/System/Library/Fonts/SFNSMono.ttf"
+    )
     font = None
     for size in (430, 400, 360):
         try:
@@ -72,6 +76,10 @@ def render():
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "AppIcon.icns"
     img = render()
+    if out.endswith(".ico"):
+        img.save(out, sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
+        print(out)
+        return
     with tempfile.TemporaryDirectory() as tmp:
         iconset = os.path.join(tmp, "AppIcon.iconset")
         os.makedirs(iconset)

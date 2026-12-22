@@ -50,7 +50,10 @@ impl ApprovalPolicy {
 
         // Explicit write markers win over any read-only prefix (`cat > file`,
         // `cargo build`, `git commit`, `ls | tee x`).
-        if WRITES.iter().any(|w| cmd.contains(w)) {
+        // PowerShell can hide a write behind chaining or a subexpression
+        // (`ls; ri x`, `echo (Remove-Item x)`), so any of those asks.
+        let compound = cfg!(windows) && cmd.contains([';', '|', '&', '(', '{', '$', '`', '\n', '\r']);
+        if compound || WRITES.iter().any(|w| cmd.contains(w)) {
             return ApprovalDecision::Ask;
         }
 
@@ -98,6 +101,15 @@ mod tests {
             "mv a b",
             "sed -i '' s/a/b/ x.txt",
         ] {
+            assert_eq!(p.classify(c), ApprovalDecision::Ask, "{c}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn powershell_compounds_ask() {
+        let p = ApprovalPolicy::default();
+        for c in ["ls; ri x", "ls | Remove-Item", "echo (Remove-Item x)", "ls\nri x", "cat $(ri x)"] {
             assert_eq!(p.classify(c), ApprovalDecision::Ask, "{c}");
         }
     }

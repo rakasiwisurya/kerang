@@ -687,7 +687,7 @@
     if (evt.type !== "boot") return;
     if (evt.workspace) {
       const sub = $("#pathSub");
-      if (sub) sub.textContent = evt.workspace.replace(/^\/Users\/[^/]+/, "~");
+      if (sub) sub.textContent = evt.workspace.replace(/^(\/Users\/[^/]+|[A-Z]:\\Users\\[^\\]+)/i, "~");
     }
     applyHyperParams(evt.hyperparams);
     openSession(evt);
@@ -878,6 +878,15 @@
     if (e.target.closest("button, input, select")) return;
     window.kerang.send({ type: "drag_window" });
   });
+
+  if (navigator.userAgent.includes("Windows")) {
+    document.documentElement.classList.add("win");
+    for (const el of document.querySelectorAll("[title], kbd")) {
+      const fix = s => s.replace(/⌘/g, "Ctrl+").replace(/⌥/g, "Alt+").replace(/⇧/g, "Shift+");
+      if (el.title) el.title = fix(el.title);
+      if (el.tagName === "KBD") el.textContent = fix(el.textContent);
+    }
+  }
 
   autosize();
   // start at the latest message (only matters on short windows)

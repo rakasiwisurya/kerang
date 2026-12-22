@@ -39,7 +39,11 @@ pub fn resolve_binary() -> String {
 /// running executable at `Contents/MacOS/kerang`.
 fn bundled_binary() -> Option<String> {
     let exe = std::env::current_exe().ok()?;
-    let path = exe.parent()?.parent()?.join("Resources/llama/bin/llama-server");
+    let path = if cfg!(windows) {
+        exe.parent()?.join("llama/llama-server.exe")
+    } else {
+        exe.parent()?.parent()?.join("Resources/llama/bin/llama-server")
+    };
     path.exists().then(|| path.to_string_lossy().into_owned())
 }
 
@@ -52,8 +56,8 @@ pub fn resolve_model_path(app_support: &Path) -> Option<PathBuf> {
     if server::model_file_ok(&own, &m) {
         return Some(own);
     }
-    let home = std::env::var_os("HOME")?;
-    let dev = PathBuf::from(home).join("models").join(m.file_name);
+    let home = std::env::home_dir()?;
+    let dev = home.join("models").join(m.file_name);
     if server::model_file_ok(&dev, &m) {
         return Some(dev);
     }
@@ -98,7 +102,10 @@ impl ModelServer {
         let log_err = log_file.try_clone().map_err(|e| format!("log file: {e}"))?;
 
         tracing::info!("starting model server: {}", args.display());
-        let child = tokio::process::Command::new(&args.program)
+        let mut command = tokio::process::Command::new(&args.program);
+        #[cfg(windows)]
+        command.creation_flags(super::CREATE_NO_WINDOW);
+        let child = command
             .args(&args.args)
             .stdin(Stdio::null())
             .stdout(Stdio::from(log_file))

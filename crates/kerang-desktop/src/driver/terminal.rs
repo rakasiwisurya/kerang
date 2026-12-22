@@ -25,6 +25,40 @@ pub struct ExecResult {
     pub stopped: bool,
 }
 
+#[cfg(not(windows))]
+fn shell(command: &str) -> tokio::process::Command {
+    let mut c = tokio::process::Command::new("/bin/zsh");
+    c.arg("-lc").arg(command);
+    c
+}
+
+/// Windows PowerShell: force UTF-8 output and pass the real exit code through.
+#[cfg(windows)]
+fn shell(command: &str) -> tokio::process::Command {
+    let script = format!(
+        "[Console]::OutputEncoding = [Text.Encoding]::UTF8\n{command}\n\
+         if (-not $?) {{ if ($LASTEXITCODE) {{ exit $LASTEXITCODE }}; exit 1 }}"
+    );
+    let mut c = tokio::process::Command::new("powershell.exe");
+    c.args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script.as_str()]);
+    c.creation_flags(super::CREATE_NO_WINDOW);
+    c
+}
+
+/// Kill the child. On Windows the whole tree must go, or grandchildren keep the
+/// output pipes open and the reader tasks never finish.
+async fn kill_tree(child: &mut tokio::process::Child) {
+    #[cfg(windows)]
+    if let Some(pid) = child.id() {
+        let _ = tokio::process::Command::new("taskkill")
+            .args(["/T", "/F", "/PID", &pid.to_string()])
+            .creation_flags(super::CREATE_NO_WINDOW)
+            .output()
+            .await;
+    }
+    let _ = child.kill().await;
+}
+
 /// Run `command` in `workspace`. Each output line is sent to `on_line`.
 pub async fn run(
     workspace: PathBuf,
@@ -35,9 +69,7 @@ pub async fn run(
 ) -> ExecResult {
     let started = Instant::now();
 
-    let mut child = match tokio::process::Command::new("/bin/zsh")
-        .arg("-lc")
-        .arg(&command)
+    let mut child = match shell(&command)
         .current_dir(&workspace)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -136,7 +168,7 @@ pub async fn run(
     };
     if stopped || timed_out {
         // kill_on_drop would do it too, but kill+wait reaps the child now.
-        let _ = child.kill().await;
+        kill_tree(&mut child).await;
         let _ = child.wait().await;
     }
     let _ = tokio::join!(t1, t2);

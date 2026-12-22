@@ -7,9 +7,11 @@
 use tao::{
     dpi::LogicalSize,
     event_loop::EventLoop,
-    platform::macos::{WindowBuilderExtMacOS, WindowExtMacOS},
     window::{Window, WindowBuilder},
 };
+#[cfg(target_os = "macos")]
+use tao::platform::macos::{WindowBuilderExtMacOS, WindowExtMacOS};
+#[cfg(target_os = "macos")]
 use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial, NSVisualEffectState};
 
 /// Default window size: the window in the mockup is 1512×982; we open a bit
@@ -17,6 +19,25 @@ use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial, NSVisualEffectStat
 pub const DEFAULT_SIZE: (f64, f64) = (1280.0, 860.0);
 pub const MIN_SIZE: (f64, f64) = (960.0, 640.0);
 
+/// Elsewhere (Windows): a plain window with the native titlebar; the page
+/// paints its own opaque background (`html.win` in `app.css`).
+#[cfg(not(target_os = "macos"))]
+pub fn create<T>(event_loop: &EventLoop<T>) -> Window {
+    let builder = WindowBuilder::new()
+        .with_title("Kerang")
+        .with_inner_size(LogicalSize::new(DEFAULT_SIZE.0, DEFAULT_SIZE.1))
+        .with_min_inner_size(LogicalSize::new(MIN_SIZE.0, MIN_SIZE.1));
+    // Resource 1 is the icon `build.rs` embeds.
+    #[cfg(windows)]
+    let builder = {
+        use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows};
+        let icon = tao::window::Icon::from_resource(1, None).ok();
+        builder.with_window_icon(icon.clone()).with_taskbar_icon(icon)
+    };
+    builder.build(event_loop).expect("build window")
+}
+
+#[cfg(target_os = "macos")]
 pub fn create<T>(event_loop: &EventLoop<T>) -> Window {
     let window = WindowBuilder::new()
         .with_title("Kerang")
@@ -48,8 +69,10 @@ pub fn create<T>(event_loop: &EventLoop<T>) -> Window {
 /// `with_traffic_light_inset` only takes effect inside `drawRect:`, which a
 /// transparent webview window never paints — so nudge the NSButton frames
 /// directly once the window exists.
+#[cfg(target_os = "macos")]
 const TRAFFIC_LIGHT_DROP: f64 = 10.0;
 
+#[cfg(target_os = "macos")]
 pub fn nudge_traffic_lights(window: &tao::window::Window) {
     use objc2_app_kit::{NSWindow, NSWindowButton};
 

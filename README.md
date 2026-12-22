@@ -154,3 +154,11 @@ JSON file per conversation in `~/Library/Application Support/Kerang/sessions/<id
 - the search field filters the list client-side (title or id)
 - tool cards in restored history are collapsed, with the same `exit N` chip and
   duration as the live card (`HistoryBlock::Tool { args, output, ok, exit_code, duration_ms }`)
+
+## Windows
+
+User guide, build steps and installer: [docs/WINDOWS.md](docs/WINDOWS.md).
+
+Differences from macOS: native titlebar without vibrancy, `run_terminal` uses
+Windows PowerShell (chained commands always ask for approval), data lives in
+`%APPDATA%\Kerang`, and llama.cpp picks the GPU layer count itself.

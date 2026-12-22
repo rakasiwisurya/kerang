@@ -19,15 +19,21 @@ pub const MAX_OUTPUT_BYTES: usize = 24_000;
 pub fn spec() -> ToolSpec {
     ToolSpec {
         name: NAME,
-        description: "Run a shell command in the workspace with zsh. Use it to inspect files, \
-                      build, test, and edit the project. Commands that write to disk need the \
-                      user's approval first.",
+        description: if cfg!(windows) {
+            "Run a Windows PowerShell command in the workspace. Use it to inspect files, \
+             build, test, and edit the project. Commands that write to disk need the \
+             user's approval first."
+        } else {
+            "Run a shell command in the workspace with zsh. Use it to inspect files, \
+             build, test, and edit the project. Commands that write to disk need the \
+             user's approval first."
+        },
         parameters: json!({
             "type": "object",
             "properties": {
                 "command": {
                     "type": "string",
-                    "description": "The zsh command to run, e.g. `ls -la` or `cargo build --release`"
+                    "description": if cfg!(windows) { "The PowerShell command to run, e.g. `Get-ChildItem` or `cargo build --release`" } else { "The zsh command to run, e.g. `ls -la` or `cargo build --release`" }
                 },
                 "timeout_s": {
                     "type": "integer",

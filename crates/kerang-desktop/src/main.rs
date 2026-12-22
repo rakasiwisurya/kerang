@@ -12,6 +12,9 @@
 //!                     driver::worker (tokio) ── llama-server · zsh · Exa MCP
 //! ```
 
+// Release builds on Windows open no console window next to the app.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod assets;
 mod driver;
 mod ipc;
@@ -28,12 +31,17 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use wry::http::Request;
 use wry::{WebView, WebViewBuilder};
 
-/// `~/Library/Application Support/Kerang`
+/// `~/Library/Application Support/Kerang`, or `%APPDATA%\Kerang` on Windows.
 fn app_support_dir() -> PathBuf {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("Library/Application Support/Kerang")
+    let home = std::env::home_dir().unwrap_or_else(|| PathBuf::from("."));
+    if cfg!(windows) {
+        std::env::var_os("APPDATA")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home.join("AppData/Roaming"))
+            .join("Kerang")
+    } else {
+        home.join("Library/Application Support/Kerang")
+    }
 }
 
 fn main() -> wry::Result<()> {
@@ -50,14 +58,14 @@ fn main() -> wry::Result<()> {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
     let window = window::create(&event_loop);
+    #[cfg(target_os = "macos")]
     window::nudge_traffic_lights(&window);
 
     // Finder launches an .app with cwd `/`; running commands there would be
     // useless (and often denied), so fall back to the home directory.
     let workspace = match std::env::current_dir() {
         Ok(dir) if dir != PathBuf::from("/") => dir,
-        _ => std::env::var_os("HOME")
-            .map(PathBuf::from)
+        _ => std::env::home_dir()
             .unwrap_or_else(|| PathBuf::from(".")),
     };
     let app_support = app_support_dir();
@@ -83,7 +91,7 @@ fn main() -> wry::Result<()> {
 
     let ipc_proxy = proxy.clone();
     let webview = WebViewBuilder::new()
-        .with_transparent(true)
+        .with_transparent(cfg!(target_os = "macos"))
         .with_custom_protocol("kerang".into(), move |_id, req| assets::serve(&req))
         .with_ipc_handler(move |req: Request<String>| match serde_json::from_str::<ClientMsg>(req.body()) {
             Ok(msg) => {

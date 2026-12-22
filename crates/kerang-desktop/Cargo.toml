@@ -9,6 +9,9 @@ license.workspace = true
 name = "kerang"
 path = "src/main.rs"
 
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
 [dependencies]
 kerang-core = { path = "../kerang-core" }
 serde.workspace = true
@@ -17,7 +20,6 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 tao = "0.37.3"
 wry = "0.57.4"
-window-vibrancy = "0.8.1"
 include_dir = "0.7.4"
 tokio = { version = "1", features = ["rt-multi-thread", "process", "io-util", "sync", "time", "macros", "fs", "net"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls-webpki-roots"] }
@@ -25,6 +27,7 @@ futures-util = "0.3"
 sha2 = "0.10"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+window-vibrancy = "0.8.1"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSButton", "NSControl", "NSView", "NSWindow"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSObject"] }

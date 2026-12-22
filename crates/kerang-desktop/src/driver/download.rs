@@ -156,8 +156,8 @@ async fn verify(
 /// The dev copy in `~/models/` if it exists (never required, only a fast path
 /// so a developer who already downloaded the gguf does not fetch 1.8 GB again).
 fn dev_copy(m: &BuiltinModel) -> Option<PathBuf> {
-    let home = std::env::var_os("HOME")?;
-    Some(PathBuf::from(home).join("models").join(m.file_name))
+    let home = std::env::home_dir()?;
+    Some(home.join("models").join(m.file_name))
 }
 
 /// Hard-link (same volume, 0 bytes on disk) or fall back to a copy.
